@@ -1,0 +1,225 @@
+import React, { useState, useMemo } from 'react';
+
+// Sample initial data for preview
+const INITIAL_ASSIGNMENTS = [
+  { id: 1, title: 'Database Design Normalization', subject: 'DBMS', dueDate: '2026-06-25', status: 'Pending' },
+  { id: 2, title: 'React Hooks Deep Dive', subject: 'Web Development', dueDate: '2026-06-18', status: 'Submitted' },
+  { id: 3, title: 'CPU Scheduling Algorithms', subject: 'Operating Systems', dueDate: '2026-06-10', status: 'Late' },
+];
+
+export default function App() {
+  const [assignments, setAssignments] = useState(INITIAL_ASSIGNMENTS);
+  const [filterSubject, setFilterSubject] = useState('All');
+  
+  // Form State
+  const [title, setTitle] = useState('');
+  const [subject, setSubject] = useState('');
+  const [dueDate, setDueDate] = useState('');
+
+  // 1. Dashboard Summary Logic
+  const summary = useMemo(() => {
+    return assignments.reduce(
+      (acc, curr) => {
+        acc.Total += 1;
+        if (curr.status === 'Submitted') acc.Submitted += 1;
+        if (curr.status === 'Pending') acc.Pending += 1;
+        if (curr.status === 'Late') acc.Late += 1;
+        return acc;
+      },
+      { Total: 0, Submitted: 0, Pending: 0, Late: 0 }
+    );
+  }, [assignments]);
+
+  // Extract unique subjects for the filter dropdown
+  const uniqueSubjects = useMemo(() => {
+    const subjects = assignments.map(a => a.subject.trim());
+    return ['All', ...new Set(subjects.filter(Boolean))];
+  }, [assignments]);
+
+  // 2. Add Assignment Handler
+  const handleAddAssignment = (e) => {
+    e.preventDefault();
+    if (!title || !subject || !dueDate) return alert('Please fill in all fields');
+
+    const newAssignment = {
+      id: Date.now(),
+      title,
+      subject,
+      dueDate,
+      status: 'Pending' // Default status
+    };
+
+    setAssignments([newAssignment, ...assignments]);
+    setTitle('');
+    setSubject('');
+    setDueDate('');
+  };
+
+  // 3. Update Submission Status Handler
+  const handleStatusChange = (id, newStatus) => {
+    setAssignments(prev =>
+      prev.map(item => (item.id === id ? { ...item, status: newStatus } : item))
+    );
+  };
+
+  // Filtered Assignments List
+  const filteredAssignments = assignments.filter(item => 
+    filterSubject === 'All' || item.subject.toLowerCase() === filterSubject.toLowerCase()
+  );
+
+  return (
+    <div style={styles.container}>
+      <header style={styles.header}>
+        <h1>📚 College Assignment Submission Tracker</h1>
+        <p>Monitor, track, and manage student submissions across subjects.</p>
+      </header>
+
+      {/* --- DASHBOARD SUMMARY --- */}
+      <section style={styles.dashboard}>
+        <div style={{ ...styles.card, borderColor: '#3b82f6' }}>
+          <h3>Total Assignments</h3>
+          <p style={styles.cardValue}>{summary.Total}</p>
+        </div>
+        <div style={{ ...styles.card, borderColor: '#10b981' }}>
+          <h3 style={{ color: '#10b981' }}>Submitted</h3>
+          <p style={styles.cardValue}>{summary.Submitted}</p>
+        </div>
+        <div style={{ ...styles.card, borderColor: '#f59e0b' }}>
+          <h3 style={{ color: '#f59e0b' }}>Pending</h3>
+          <p style={styles.cardValue}>{summary.Pending}</p>
+        </div>
+        <div style={{ ...styles.card, borderColor: '#ef4444' }}>
+          <h3 style={{ color: '#ef4444' }}>Late</h3>
+          <p style={styles.cardValue}>{summary.Late}</p>
+        </div>
+      </section>
+
+      <div style={styles.mainLayout}>
+        {/* --- ADD NEW ASSIGNMENT --- */}
+        <section style={styles.formSection}>
+          <h2>➕ Add New Assignment</h2>
+          <form onSubmit={handleAddAssignment} style={styles.form}>
+            <label style={styles.label}>Assignment Title</label>
+            <input 
+              type="text" 
+              value={title} 
+              onChange={e => setTitle(e.target.value)} 
+              placeholder="e.g. Lab Report 1" 
+              style={styles.input} 
+            />
+
+            <label style={styles.label}>Subject</label>
+            <input 
+              type="text" 
+              value={subject} 
+              onChange={e => setSubject(e.target.value)} 
+              placeholder="e.g. DBMS, Web Dev" 
+              style={styles.input} 
+            />
+
+            <label style={styles.label}>Due Date</label>
+            <input 
+              type="date" 
+              value={dueDate} 
+              onChange={e => setDueDate(e.target.value)} 
+              style={styles.input} 
+            />
+
+            <button type="submit" style={styles.submitBtn}>Create Assignment</button>
+          </form>
+        </section>
+
+        {/* --- ASSIGNMENT TRACKER LIST --- */}
+        <section style={styles.listSection}>
+          <div style={styles.listHeader}>
+            <h2>📋 Assignments Directory</h2>
+            
+            {/* FILTER BY SUBJECT */}
+            <div style={styles.filterContainer}>
+              <label htmlFor="subjectFilter" style={{ marginRight: '8px', fontWeight: 'bold' }}>Filter Subject:</label>
+              <select 
+                id="subjectFilter"
+                value={filterSubject} 
+                onChange={e => setFilterSubject(e.target.value)}
+                style={styles.select}
+              >
+                {uniqueSubjects.map(sub => (
+                  <option key={sub} value={sub}>{sub}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <table style={styles.table}>
+            <thead>
+              <tr style={styles.thRow}>
+                <th style={styles.th}>Title</th>
+                <th style={styles.th}>Subject</th>
+                <th style={styles.th}>Due Date</th>
+                <th style={styles.th}>Status Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAssignments.length === 0 ? (
+                <tr>
+                  <td colSpan="4" style={{ textAlign: 'center', padding: '20px', color: '#6b7280' }}>
+                    No assignments found for this filter.
+                  </td>
+                </tr>
+              ) : (
+                filteredAssignments.map(item => (
+                  <tr key={item.id} style={styles.tr}>
+                    <td style={styles.td}><strong>{item.title}</strong></td>
+                    <td style={styles.td}><span style={styles.badge}>{item.subject}</span></td>
+                    <td style={styles.td}>{item.dueDate}</td>
+                    <td style={styles.td}>
+                      <select
+                        value={item.status}
+                        onChange={(e) => handleStatusChange(item.id, e.target.value)}
+                        style={{
+                          ...styles.statusDropdown,
+                          backgroundColor: item.status === 'Submitted' ? '#d1fae5' : item.status === 'Pending' ? '#fef3c7' : '#fee2e2',
+                          color: item.status === 'Submitted' ? '#065f46' : item.status === 'Pending' ? '#92400e' : '#991b1b',
+                        }}
+                      >
+                        <option value="Submitted">✅ Submitted</option>
+                        <option value="Pending">⏳ Pending</option>
+                        <option value="Late">🚨 Late</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+// --- CSS-IN-JS INLINE STYLES ---
+const styles = {
+  container: { maxWidth: '1200px', margin: '0 auto', padding: '20px', fontFamily: 'system-ui, sans-serif', color: '#1f2937' },
+  header: { textAlign: 'center', marginBottom: '30px', borderBottom: '2px solid #e5e7eb', paddingBottom: '20px' },
+  dashboard: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', marginBottom: '30px' },
+  card: { padding: '20px', borderRadius: '8px', borderTop: '6px solid', backgroundColor: '#f9fafb', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' },
+  cardValue: { fontSize: '2rem', fontWeight: 'bold', margin: '10px 0 0 0' },
+  mainLayout: { display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '30px', alignItems: 'start' },
+  formSection: { backgroundColor: '#f3f4f6', padding: '20px', borderRadius: '8px' },
+  form: { display: 'flex', flexDirection: 'column', gap: '12px' },
+  label: { fontWeight: '600', fontSize: '0.9rem' },
+  input: { padding: '10px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '1rem' },
+  submitBtn: { padding: '12px', border: 'none', borderRadius: '4px', backgroundColor: '#2563eb', color: 'white', fontWeight: 'bold', cursor: 'pointer', marginTop: '10px' },
+  listSection: { backgroundColor: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px' },
+  listHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '15px' },
+  filterContainer: { display: 'flex', alignItems: 'center' },
+  select: { padding: '8px', borderRadius: '4px', border: '1px solid #d1d5db' },
+  table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' },
+  thRow: { backgroundColor: '#f9fafb', borderBottom: '2px solid #e5e7eb' },
+  th: { padding: '12px', color: '#4b5563', fontWeight: '600' },
+  tr: { borderBottom: '1px solid #edf2f7' },
+  td: { padding: '12px' },
+  badge: { backgroundColor: '#e0e7ff', color: '#3730a3', padding: '4px 8px', borderRadius: '4px', fontSize: '0.85rem', fontWeight: '500' },
+  statusDropdown: { padding: '6px 12px', borderRadius: '6px', fontWeight: '600', border: 'none', cursor: 'pointer' }
+};
